@@ -1,0 +1,97 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uz\n"
+
+msgid "Movie Library & Release Tracker"
+msgstr "Shaxsiy Kino Kutubxona va Reliz Trekeri"
+
+msgid "Home"
+msgstr "Bosh sahifa"
+
+msgid "Browse"
+msgstr "Katalog"
+
+msgid "Compare"
+msgstr "Solishtirish"
+
+msgid "Sync Status"
+msgstr "Sinxronizatsiya"
+
+msgid "Library"
+msgstr "Kutubxonam"
+
+msgid "Settings"
+msgstr "Sozlamalar"
+
+msgid "Logout"
+msgstr "Chiqish"
+
+msgid "Login"
+msgstr "Kirish"
+
+msgid "Register"
+msgstr "Ro‘yxatdan o‘tish"
+
+msgid "Search movies..."
+msgstr "Film qidirish..."
+
+msgid "In Cinemas Now"
+msgstr "Hozir kinoteatrlarda"
+
+msgid "New on Digital"
+msgstr "Raqamli platformalarda yangi"
+
+msgid "New on Disc (Blu-ray / 4K UHD)"
+msgstr "Disklarda yangi (Blu-ray / 4K UHD)"
+
+msgid "Coming Soon"
+msgstr "Tez kunda"
+
+msgid "Browse & Search"
+msgstr "Katalog va Qidiruv"
+
+msgid "Filter"
+msgstr "Filtrlash"
+
+msgid "Reset"
+msgstr "Tozalash"
+
+msgid "Ratings Across Sources"
+msgstr "Barcha manbalardagi reytinglar"
+
+msgid "IMDb Rating History"
+msgstr "IMDb reytingi tarixi"
+
+msgid "My Library"
+msgstr "Mening kutubxonam"
+
+msgid "Release Timeline"
+msgstr "Chiqish sanalari"
+
+msgid "Streaming Availability"
+msgstr "Streamingda mavjudligi"
+
+msgid "Disc Releases (Blu-ray / 4K UHD)"
+msgstr "Blu-ray / 4K UHD disk relizlari"
+
+msgid "Official Trailer"
+msgstr "Rasmiy treyler"
+
+msgid "Top Cast"
+msgstr "Asosiy aktyorlar"
+
+msgid "not available"
+msgstr "mavjud emas"
+
+msgid "Refresh from providers"
+msgstr "Manbalardan yangilash"
+
+msgid "Save Settings"
+msgstr "Sozlamalarni saqlash"
+
+msgid "Compare Movies (2–4)"
+msgstr "Filmlarni solishtirish (2–4)"
+
+msgid "Sync Status & Provider Quotas"
+msgstr "Sinxronizatsiya holati va API kvotalar"

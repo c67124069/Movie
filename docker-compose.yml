@@ -1,0 +1,52 @@
+services:
+  web:
+    build: .
+    container_name: kino-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SQLITE_PATH: /app/data/db.sqlite3
+      RUN_INIT_ON_START: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - kino_db:/app/data
+      - kino_media:/app/media
+
+  worker:
+    build: .
+    container_name: kino-worker
+    restart: unless-stopped
+    depends_on:
+      - web
+    env_file:
+      - .env
+    environment:
+      SQLITE_PATH: /app/data/db.sqlite3
+      RUN_INIT_ON_START: "0"
+    command: ["python", "manage.py", "run_worker"]
+    volumes:
+      - kino_db:/app/data
+      - kino_media:/app/media
+
+  bot:
+    build: .
+    container_name: kino-bot
+    restart: unless-stopped
+    profiles: ["bot"]
+    depends_on:
+      - web
+    env_file:
+      - .env
+    environment:
+      SQLITE_PATH: /app/data/db.sqlite3
+      RUN_INIT_ON_START: "0"
+    command: ["python", "manage.py", "run_telegram_bot"]
+    volumes:
+      - kino_db:/app/data
+      - kino_media:/app/media
+
+volumes:
+  kino_db:
+  kino_media:

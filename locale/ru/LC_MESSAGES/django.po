@@ -1,0 +1,97 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "Movie Library & Release Tracker"
+msgstr "Личная кинотека и трекер релизов"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "Browse"
+msgstr "Каталог"
+
+msgid "Compare"
+msgstr "Сравнение"
+
+msgid "Sync Status"
+msgstr "Синхронизация"
+
+msgid "Library"
+msgstr "Библиотека"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Logout"
+msgstr "Выйти"
+
+msgid "Login"
+msgstr "Войти"
+
+msgid "Register"
+msgstr "Регистрация"
+
+msgid "Search movies..."
+msgstr "Поиск фильмов..."
+
+msgid "In Cinemas Now"
+msgstr "Сейчас в кино"
+
+msgid "New on Digital"
+msgstr "Новое в цифре"
+
+msgid "New on Disc (Blu-ray / 4K UHD)"
+msgstr "Новое на дисках (Blu-ray / 4K UHD)"
+
+msgid "Coming Soon"
+msgstr "Скоро в кино"
+
+msgid "Browse & Search"
+msgstr "Каталог и поиск"
+
+msgid "Filter"
+msgstr "Применить"
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Ratings Across Sources"
+msgstr "Рейтинги по источникам"
+
+msgid "IMDb Rating History"
+msgstr "История рейтинга IMDb"
+
+msgid "My Library"
+msgstr "Моя библиотека"
+
+msgid "Release Timeline"
+msgstr "Даты выхода"
+
+msgid "Streaming Availability"
+msgstr "Доступность в стримингах"
+
+msgid "Disc Releases (Blu-ray / 4K UHD)"
+msgstr "Издания на дисках (Blu-ray / 4K UHD)"
+
+msgid "Official Trailer"
+msgstr "Официальный трейлер"
+
+msgid "Top Cast"
+msgstr "В главных ролях"
+
+msgid "not available"
+msgstr "недоступно"
+
+msgid "Refresh from providers"
+msgstr "Обновить из источников"
+
+msgid "Save Settings"
+msgstr "Сохранить настройки"
+
+msgid "Compare Movies (2–4)"
+msgstr "Сравнить фильмы (2–4)"
+
+msgid "Sync Status & Provider Quotas"
+msgstr "Статус синхронизации и квоты API"
