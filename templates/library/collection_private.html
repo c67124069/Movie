@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Private Collection" %} — Kino{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <h1>🔒 {% trans "This collection is private" %}</h1>
+  <p class="card-year">{% trans "Only the owner can view this collection unless it is marked public." %}</p>
+  <a href="{% url 'catalog:home' %}" class="btn">{% trans "Back to Home" %}</a>
+</div>
+{% endblock %}

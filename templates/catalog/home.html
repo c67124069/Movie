@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}Kino — {% trans "Home" %}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>{% trans "Your Personal Movie Library & Release Tracker" %}</h1>
+    <p>{% trans "Compare IMDb, Rotten Tomatoes, Metacritic, Kinopoisk, and TMDB ratings side by side, track 4K HDR discs and legal streaming availability, and curate your watchlist." %}</p>
+  </div>
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+    <a href="{% url 'catalog:browse' %}" class="btn btn-primary">{% trans "Browse Catalogue" %} ({{ total_movies }})</a>
+    <a href="{% url 'catalog:compare' %}" class="btn">{% trans "Compare Movies" %}</a>
+  </div>
+</section>
+
+{% if rec_anchor and recommendations %}
+<section class="shelf">
+  <div class="shelf-head">
+    <h2>✨ {% blocktrans with title=rec_anchor.movie.english_title score=rec_anchor.my_rating %}Because you rated "{{ title }}" {{ score }}/10{% endblocktrans %}</h2>
+  </div>
+  <div class="movie-grid">
+    {% for movie in recommendations %}
+      {% include "catalog/_movie_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="shelf">
+  <div class="shelf-head">
+    <h2>🎟 {% trans "In Cinemas Now" %}</h2>
+    <a href="{% url 'catalog:browse' %}?sort=popularity">{% trans "See all" %} →</a>
+  </div>
+  <div class="movie-grid">
+    {% for movie in in_cinemas %}
+      {% include "catalog/_movie_card.html" %}
+    {% empty %}
+      <p class="card-year">{% trans "No movies loaded yet. Run seed_demo or Sync Status." %}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="shelf">
+  <div class="shelf-head">
+    <h2>💻 {% trans "New on Digital" %}</h2>
+    <a href="{% url 'catalog:browse' %}?sort=release_date">{% trans "See all" %} →</a>
+  </div>
+  <div class="movie-grid">
+    {% for movie in new_digital %}
+      {% include "catalog/_movie_card.html" %}
+    {% empty %}
+      <p class="card-year">{% trans "No digital releases yet." %}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="shelf">
+  <div class="shelf-head">
+    <h2>💿 {% trans "New on Disc (Blu-ray / 4K UHD)" %}</h2>
+    <a href="{% url 'catalog:browse' %}?has_4k=1">{% trans "All 4K UHD" %} →</a>
+  </div>
+  <div class="movie-grid">
+    {% for movie in new_disc %}
+      {% include "catalog/_movie_card.html" %}
+    {% empty %}
+      <p class="card-year">{% trans "No disc releases yet." %}</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="shelf">
+  <div class="shelf-head">
+    <h2>📅 {% trans "Coming Soon" %}</h2>
+    <a href="{% url 'catalog:browse' %}?sort=release_date">{% trans "See all" %} →</a>
+  </div>
+  <div class="movie-grid">
+    {% for movie in coming_soon %}
+      {% include "catalog/_movie_card.html" %}
+    {% empty %}
+      <p class="card-year">{% trans "No upcoming titles yet." %}</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

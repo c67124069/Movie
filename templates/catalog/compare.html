@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{% trans "Compare Movies" %} — Kino{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">⚖️ {% trans "Compare Movies (2–4)" %}</h1>
+
+<section class="panel">
+  <form method="get" class="grid-4">
+    {% for i in slot_indices %}
+      <div class="field">
+        <label for="slot_{{ i }}">{% trans "Movie" %} #{{ forloop.counter }}</label>
+        <select id="slot_{{ i }}" name="m">
+          <option value="">— {% trans "Select movie" %} —</option>
+          {% for mv in all_movies %}
+            <option value="{{ mv.tmdb_id }}"
+              {% if forloop.parentloop.counter0 < selected_ids|length %}
+                {% if selected_ids.0 == mv.tmdb_id and forloop.parentloop.counter0 == 0 %}selected{% endif %}
+                {% if selected_ids.1 == mv.tmdb_id and forloop.parentloop.counter0 == 1 %}selected{% endif %}
+                {% if selected_ids.2 == mv.tmdb_id and forloop.parentloop.counter0 == 2 %}selected{% endif %}
+                {% if selected_ids.3 == mv.tmdb_id and forloop.parentloop.counter0 == 3 %}selected{% endif %}
+              {% endif %}>
+              {{ mv.english_title }} ({{ mv.year|default:"TBA" }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endfor %}
+    <div style="grid-column: 1 / -1;">
+      <button type="submit" class="btn btn-primary">{% trans "Compare Side by Side" %}</button>
+    </div>
+  </form>
+</section>
+
+{% if selected_movies %}
+<section class="panel table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>{% trans "Attribute" %}</th>
+        {% for mv in selected_movies %}
+          <th>
+            <a href="{% url 'catalog:movie_detail' mv.tmdb_id %}">
+              {% if mv.poster_url %}
+                <img src="{{ mv.poster_url }}" alt="{{ mv.english_title }}" style="width:90px; border-radius:8px; display:block; margin-bottom:0.4rem;">
+              {% endif %}
+              {{ mv|localized_title:current_lang }} ({{ mv.year|default:"TBA" }})
+            </a>
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>IMDb</strong></td>
+        {% for mv in selected_movies %}
+          {% with r=mv.rating_map|dict_get:"imdb" %}
+            <td>{% if r %}<strong>{{ r.raw_value }}</strong> ({{ r.value|floatformat:0 }}/100){% else %}<em>not available</em>{% endif %}</td>
+          {% endwith %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>Rotten Tomatoes</strong></td>
+        {% for mv in selected_movies %}
+          {% with r=mv.rating_map|dict_get:"rotten_tomatoes_critics" %}
+            <td>{% if r %}<strong>{{ r.raw_value }}</strong>{% else %}<em>not available</em>{% endif %}</td>
+          {% endwith %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>Metacritic</strong></td>
+        {% for mv in selected_movies %}
+          {% with r=mv.rating_map|dict_get:"metacritic" %}
+            <td>{% if r %}<strong>{{ r.raw_value }}</strong>{% else %}<em>not available</em>{% endif %}</td>
+          {% endwith %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>Kinopoisk</strong></td>
+        {% for mv in selected_movies %}
+          {% with r=mv.rating_map|dict_get:"kinopoisk" %}
+            <td>{% if r %}<strong>{{ r.raw_value }}</strong>{% else %}<em>not available</em>{% endif %}</td>
+          {% endwith %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>TMDB</strong></td>
+        {% for mv in selected_movies %}
+          {% with r=mv.rating_map|dict_get:"tmdb" %}
+            <td>{% if r %}<strong>{{ r.raw_value }}</strong>{% else %}<em>not available</em>{% endif %}</td>
+          {% endwith %}
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>{% trans "Runtime" %}</strong></td>
+        {% for mv in selected_movies %}
+          <td>{{ mv.runtime_display|default:"—" }}</td>
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>{% trans "Genres" %}</strong></td>
+        {% for mv in selected_movies %}
+          <td>{% for g in mv.genres.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>{% trans "Release Dates" %}</strong></td>
+        {% for mv in selected_movies %}
+          <td>
+            {% for rel in mv.release_dates.all|slice:":3" %}
+              <div>{{ rel.country }} {{ rel.get_release_type_display }}: {{ rel.date }}</div>
+            {% empty %}—{% endfor %}
+          </td>
+        {% endfor %}
+      </tr>
+      <tr>
+        <td><strong>{% trans "Disc Formats" %}</strong></td>
+        {% for mv in selected_movies %}
+          <td>
+            {% for d in mv.disc_releases.all %}
+              <div class="chip" style="margin-bottom:4px;">{{ d.format }} • {{ d.hdr }}</div>
+            {% empty %}<em>None</em>{% endfor %}
+          </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</section>
+{% else %}
+  <div class="panel card-year">{% trans "Pick 2 to 4 movies above to compare them side by side." %}</div>
+{% endif %}
+{% endblock %}

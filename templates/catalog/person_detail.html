@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{{ person.name }} — Kino{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="movie-hero-inner" style="padding:0;">
+    <div>
+      {% if person.photo_url %}
+        <img class="movie-hero-poster" src="{{ person.photo_url }}" alt="{{ person.name }}">
+      {% else %}
+        <div class="poster-placeholder" style="aspect-ratio:2/3; border-radius:12px;">{{ person.name }}</div>
+      {% endif %}
+    </div>
+    <div>
+      <h1 style="margin-top:0;">{{ person.name }}</h1>
+      <div class="meta-chips">
+        {% if person.known_for %}<span class="chip">{{ person.known_for }}</span>{% endif %}
+        {% if person.birthday %}<span class="chip">🎂 {{ person.birthday }}</span>{% endif %}
+        {% if person.place_of_birth %}<span class="chip">📍 {{ person.place_of_birth }}</span>{% endif %}
+      </div>
+      {% if person.biography %}
+        <p>{{ person.biography }}</p>
+      {% elif bio_unavailable %}
+        <p class="card-year">{% trans "Biography not available (provider temporarily unreachable)." %}</p>
+      {% else %}
+        <p class="card-year">{% trans "Biography not available." %}</p>
+      {% endif %}
+
+      <form method="post" action="{% url 'catalog:person_import' person.tmdb_id %}" style="margin-top:1rem;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">📥 {% trans "Import full filmography" %}</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>🎬 {% trans "Filmography in Local Catalogue" %} ({{ credits|length }})</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{% trans "Year" %}</th>
+          <th>{% trans "Movie" %}</th>
+          <th>{% trans "Role" %}</th>
+          <th>{% trans "Character" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cr in credits %}
+          <tr>
+            <td>{{ cr.movie.year|default:"TBA" }}</td>
+            <td><a href="{% url 'catalog:movie_detail' cr.movie.tmdb_id %}"><strong>{{ cr.movie|localized_title:current_lang }}</strong></a></td>
+            <td>{{ cr.get_role_display }}</td>
+            <td>{{ cr.character_name|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="card-year">{% trans "No local credits yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Sync Status & Quotas" %} — Kino{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">🔄 {% trans "Sync Status & Provider Quotas" %}</h1>
+
+<!-- Provider Daily Quotas -->
+<section class="panel">
+  <h2>📊 {% trans "Provider Quota Usage Today (UTC)" %}</h2>
+  <div class="grid-4">
+    {% for q in quotas %}
+      <div class="rating-box" style="text-align:left;">
+        <div class="source">{{ q.name }}</div>
+        <div class="score" style="font-size:1.15rem;">
+          {{ q.used }}{% if q.limit %} / {{ q.limit }}{% else %} calls{% endif %}
+        </div>
+        <div class="quota-bar"><div class="quota-fill" style="width:{{ q.pct }}%;"></div></div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Manual "Run Now" Buttons -->
+<section class="panel">
+  <h2>▶️ {% trans "Run Sync Jobs Now" %}</h2>
+  <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+    {% for jtype, jlabel in runnable_jobs %}
+      <form method="post" action="{% url 'sync:run_job' jtype %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">▶ {{ jlabel }}</button>
+      </form>
+    {% endfor %}
+  </div>
+  <p class="card-year" style="margin-top:0.6rem;">
+    {% trans "Buttons queue jobs for the background worker loop. Use `python manage.py sync_now` for synchronous CLI runs." %}
+  </p>
+</section>
+
+<!-- SyncJobs Table -->
+<section class="panel">
+  <h2>📋 {% trans "Recent Sync Jobs" %}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{% trans "Job Type" %}</th>
+          <th>{% trans "Target Movie" %}</th>
+          <th>{% trans "Status" %}</th>
+          <th>{% trans "Calls" %}</th>
+          <th>{% trans "Started" %}</th>
+          <th>{% trans "Finished" %}</th>
+          <th>{% trans "Error / Note" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td>{{ job.id }}</td>
+            <td><strong>{{ job.get_job_type_display }}</strong></td>
+            <td>
+              {% if job.target_movie %}
+                <a href="{% url 'catalog:movie_detail' job.target_movie.tmdb_id %}">{{ job.target_movie.english_title }}</a>
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="status-pill status-{{ job.status }}">{{ job.status }}</span></td>
+            <td>{{ job.provider_calls_made }}</td>
+            <td>{{ job.started_at|date:"Y-m-d H:i"|default:"—" }}</td>
+            <td>{{ job.finished_at|date:"Y-m-d H:i"|default:"—" }}</td>
+            <td style="max-width:260px; word-break:break-word;">{{ job.error|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="card-year">{% trans "No sync jobs recorded yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Recent Provider Calls -->
+<section class="panel">
+  <h2>🌐 {% trans "Recent Provider Calls" %}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{% trans "Time" %}</th>
+          <th>{% trans "Provider" %}</th>
+          <th>{% trans "Endpoint" %}</th>
+          <th>{% trans "Status" %}</th>
+          <th>{% trans "Duration" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for call in recent_calls %}
+          <tr>
+            <td>{{ call.called_at|date:"Y-m-d H:i:s" }}</td>
+            <td><strong>{{ call.provider|upper }}</strong></td>
+            <td><code>{{ call.endpoint }}</code></td>
+            <td>{{ call.status_code|default:"TIMEOUT" }}</td>
+            <td>{{ call.duration_ms }} ms</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="card-year">{% trans "No external API calls logged yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

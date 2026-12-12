@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Settings" %} — Kino{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">⚙️ {% trans "Settings" %}</h1>
+
+<section class="panel" style="max-width:640px;">
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_preferred_country">{% trans "Preferred country for streaming & release dates" %}</label>
+      {{ form.preferred_country }}
+      <span class="card-year">{% trans "Default UZ, automatic fallback to RU, then US." %}</span>
+    </div>
+    <div class="field">
+      <label for="id_interface_language">{% trans "Interface language" %}</label>
+      {{ form.interface_language }}
+    </div>
+    <fieldset style="border:1px solid var(--border); border-radius:10px; padding:0.9rem;">
+      <legend style="color:var(--muted); font-size:0.85rem; padding:0 0.4rem;">{% trans "Enabled Providers" %}</legend>
+      <div class="form-grid" style="gap:0.5rem;">
+        <label class="checkbox-row">{{ form.enable_tmdb }} TMDB (Primary catalogue, credits, streaming)</label>
+        <label class="checkbox-row">{{ form.enable_omdb }} OMDb (IMDb, Rotten Tomatoes, Metacritic — 1000 req/day)</label>
+        <label class="checkbox-row">{{ form.enable_kinopoisk }} Kinopoisk (KP rating, Russian title & overview — 200 req/day)</label>
+        <label class="checkbox-row">{{ form.enable_discs }} Disc Releases (Blu-ray.com RSS + TMDB physical baseline)</label>
+      </div>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">{% trans "Save Settings" %}</button>
+  </form>
+</section>
+{% endblock %}

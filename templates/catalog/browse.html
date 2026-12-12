@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Browse & Search" %} — Kino{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">{% trans "Browse & Search" %}</h1>
+
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <div class="field">
+      <label for="id_q">{% trans "Title (any language)" %}</label>
+      <input id="id_q" type="text" name="q" value="{{ filters.q }}" placeholder="Interstellar / Интерстеллар...">
+    </div>
+    <div class="field">
+      <label for="id_genre">{% trans "Genre" %}</label>
+      <select id="id_genre" name="genre">
+        <option value="">{% trans "All genres" %}</option>
+        {% for g in genres %}
+          <option value="{{ g.id }}" {% if filters.genre == g.id|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="id_yf">{% trans "Year from" %}</label>
+      <input id="id_yf" type="number" name="year_from" value="{{ filters.year_from }}" placeholder="1990" min="1895" max="2035">
+    </div>
+    <div class="field">
+      <label for="id_yt">{% trans "Year to" %}</label>
+      <input id="id_yt" type="number" name="year_to" value="{{ filters.year_to }}" placeholder="2026" min="1895" max="2035">
+    </div>
+    <div class="field">
+      <label for="id_lang">{% trans "Original language" %}</label>
+      <select id="id_lang" name="lang">
+        <option value="">{% trans "Any" %}</option>
+        {% for code in languages %}
+          <option value="{{ code }}" {% if filters.lang == code %}selected{% endif %}>{{ code|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="id_imdb">{% trans "Min IMDb rating" %}</label>
+      <input id="id_imdb" type="number" step="0.1" min="0" max="10" name="min_imdb" value="{{ filters.min_imdb }}" placeholder="7.5">
+    </div>
+    <div class="field">
+      <label for="id_sort">{% trans "Sort by" %}</label>
+      <select id="id_sort" name="sort">
+        <option value="popularity" {% if filters.sort == "popularity" %}selected{% endif %}>{% trans "Popularity" %}</option>
+        <option value="release_date" {% if filters.sort == "release_date" %}selected{% endif %}>{% trans "Release date" %}</option>
+        <option value="imdb" {% if filters.sort == "imdb" %}selected{% endif %}>IMDb</option>
+        <option value="kinopoisk" {% if filters.sort == "kinopoisk" %}selected{% endif %}>Kinopoisk</option>
+      </select>
+    </div>
+    <div class="field" style="gap:0.5rem;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="has_4k" value="1" {% if filters.has_4k %}checked{% endif %}>
+        {% trans "Has 4K UHD disc" %}
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" name="streaming" value="1" {% if filters.streaming %}checked{% endif %}>
+        {% trans "Streaming in" %} {{ active_country }}
+      </label>
+    </div>
+    <div class="field" style="flex-direction:row; gap:0.5rem;">
+      <button type="submit" class="btn btn-primary">{% trans "Filter" %}</button>
+      <a href="{% url 'catalog:browse' %}" class="btn">{% trans "Reset" %}</a>
+    </div>
+  </form>
+
+  {% if filters.q %}
+    <form method="post" action="{% url 'catalog:import_tmdb' %}" style="margin-top:0.9rem; display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+      {% csrf_token %}
+      <input type="hidden" name="q" value="{{ filters.q }}">
+      <span class="card-year">{% trans "Not in local catalogue?" %}</span>
+      <button type="submit" class="btn btn-sm">🌐 {% trans "Import" %} "{{ filters.q }}" {% trans "from TMDB" %}</button>
+    </form>
+  {% endif %}
+</section>
+
+<p class="card-year" style="margin-bottom:1rem;">
+  {% blocktrans with count=page_obj.paginator.count %}Found {{ count }} movies{% endblocktrans %}
+</p>
+
+<div class="movie-grid">
+  {% for movie in page_obj.object_list %}
+    {% include "catalog/_movie_card.html" %}
+  {% empty %}
+    <div class="panel" style="grid-column: 1 / -1;">
+      {% trans "No movies match your current filters." %}
+    </div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+  <nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">← {% trans "Previous" %}</a>
+    {% endif %}
+    <span class="card-year">{% trans "Page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">{% trans "Next" %} →</a>
+    {% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

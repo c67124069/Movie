@@ -1,0 +1,73 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kino — {% trans "Movie Library & Release Tracker" %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Personal movie library aggregating IMDb, Kinopoisk, Rotten Tomatoes, Metacritic, TMDB ratings, 4K UHD discs, and streaming availability.{% endblock %}">
+  {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/kino.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="{% url 'catalog:home' %}">
+        <span class="brand-dot" aria-hidden="true"></span> Kino
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{% url 'catalog:home' %}" class="{% if request.path == '/' %}active{% endif %}">{% trans "Home" %}</a>
+        <a href="{% url 'catalog:browse' %}" class="{% if '/browse/' in request.path %}active{% endif %}">{% trans "Browse" %}</a>
+        <a href="{% url 'catalog:compare' %}" class="{% if '/compare/' in request.path %}active{% endif %}">{% trans "Compare" %}</a>
+        <a href="{% url 'sync:status' %}" class="{% if '/sync/' in request.path %}active{% endif %}">{% trans "Sync Status" %}</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'library:library' %}" class="{% if '/library/' in request.path %}active{% endif %}">{% trans "Library" %}</a>
+          <a href="{% url 'library:settings' %}" class="{% if '/settings/' in request.path %}active{% endif %}">{% trans "Settings" %}</a>
+          <form method="post" action="{% url 'library:logout' %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="nav-btn">{% trans "Logout" %} ({{ user.username }})</button>
+          </form>
+        {% else %}
+          <a href="{% url 'library:login' %}">{% trans "Login" %}</a>
+          <a href="{% url 'library:register' %}" class="btn btn-primary btn-sm">{% trans "Register" %}</a>
+        {% endif %}
+      </nav>
+
+      <form class="nav-search" method="get" action="{% url 'catalog:browse' %}">
+        <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% trans 'Search movies...' %}" aria-label="{% trans 'Search movies' %}">
+        <button type="submit" class="btn btn-sm">{% trans "Go" %}</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="msg {{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="tmdb-attribution">
+        <span class="tmdb-badge" aria-label="TMDB Logo">TMDB</span>
+        <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+      </div>
+      <div>
+        <span>{% trans "Streaming availability powered by JustWatch" %}</span>
+        &nbsp;•&nbsp;
+        <a href="/admin/">{% trans "Admin" %}</a>
+      </div>
+    </div>
+  </footer>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

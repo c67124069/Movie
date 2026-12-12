@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{% trans "Edit Collection" %} — {{ collection.name }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:1rem;">
+  <h1 style="margin:0;">🗂 {{ collection.name }}</h1>
+  <div style="display:flex; gap:0.5rem;">
+    <a href="{% url 'library:library' %}?tab=collections" class="btn btn-sm">← {% trans "Back to Collections" %}</a>
+    {% if collection.is_public %}
+      <a href="{% url 'library:public_collection' collection.pk %}" class="btn btn-primary btn-sm">🔗 {% trans "Open Public Page" %}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <h3>{% trans "Collection Settings" %}</h3>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <div class="field">{{ form.name.label_tag }} {{ form.name }}</div>
+      <div class="field">{{ form.description.label_tag }} {{ form.description }}</div>
+      <label class="checkbox-row">{{ form.is_public }} {% trans "Public shareable page" %}</label>
+      <div style="display:flex; gap:0.5rem;">
+        <button type="submit" class="btn btn-primary btn-sm">{% trans "Save Changes" %}</button>
+        <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm">{% trans "Delete Collection" %}</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h3>{% trans "Movies & Order" %} ({{ items|length }})</h3>
+    {% for item in items %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0; border-bottom:1px solid var(--border); gap:0.5rem;">
+        <div>
+          <strong>#{{ item.order }}</strong>
+          <a href="{% url 'catalog:movie_detail' item.movie.tmdb_id %}">{{ item.movie|localized_title:current_lang }}</a>
+          ({{ item.movie.year|default:"TBA" }})
+        </div>
+        <form method="post" action="{% url 'library:reorder_collection_item' collection.pk item.pk %}" style="display:flex; gap:0.25rem;">
+          {% csrf_token %}
+          <button type="submit" name="direction" value="up" class="btn btn-sm">↑</button>
+          <button type="submit" name="direction" value="down" class="btn btn-sm">↓</button>
+          <button type="submit" name="direction" value="remove" class="btn btn-danger btn-sm">✕</button>
+        </form>
+      </div>
+    {% empty %}
+      <p class="card-year">{% trans "No movies in this collection yet. Add them from any movie page." %}</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

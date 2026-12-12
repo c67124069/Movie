@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{{ collection.name }} — Kino Collection{% endblock %}
+{% block meta_description %}{{ collection.description|default:"Curated movie collection on Kino." }}{% endblock %}
+
+{% block extra_head %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ collection.name }} — Kino Collection">
+  <meta property="og:description" content="{{ collection.description|default:'Curated movie list' }} ({{ items|length }} films by {{ collection.user.username }})">
+  {% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>🗂 {{ collection.name }}</h1>
+    <p>{{ collection.description|default:"Curated movie collection" }}</p>
+    <p class="card-year" style="margin-top:0.5rem;">{% trans "Curated by" %} <strong>{{ collection.user.username }}</strong> • {{ items|length }} {% trans "films" %}</p>
+  </div>
+</section>
+
+<div class="movie-grid">
+  {% for item in items %}
+    {% with movie=item.movie %}
+      <article class="movie-card">
+        <a href="{% url 'catalog:movie_detail' movie.tmdb_id %}" class="poster-wrap">
+          {% if movie.poster_url %}
+            <img src="{{ movie.poster_url }}" alt="{{ movie|localized_title:current_lang }}" loading="lazy">
+          {% else %}
+            <div class="poster-placeholder">{{ movie.english_title }}</div>
+          {% endif %}
+        </a>
+        <div class="card-body">
+          <div class="card-year">#{{ item.order }}</div>
+          <a href="{% url 'catalog:movie_detail' movie.tmdb_id %}" class="card-title">{{ movie|localized_title:current_lang }}</a>
+          <div class="card-year">{{ movie.year|default:"TBA" }}</div>
+          {% if item.note %}<div class="card-year" style="font-style:italic;">“{{ item.note }}”</div>{% endif %}
+        </div>
+      </article>
+    {% endwith %}
+  {% empty %}
+    <p class="card-year">{% trans "This collection has no movies yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

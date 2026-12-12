@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Login" %} — Kino{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width:440px; margin:2rem auto;">
+  <h1 style="margin-top:0;">🔐 {% trans "Log In" %}</h1>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">{% trans "Log In" %}</button>
+  </form>
+  <p class="card-year" style="margin-top:1rem;">
+    {% trans "New to Kino?" %} <a href="{% url 'library:register' %}">{% trans "Create an account" %}</a>
+  </p>
+</section>
+{% endblock %}

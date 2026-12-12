@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{% trans "My Library" %} — Kino{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+  <h1 style="margin:0;">📚 {% trans "My Library" %}</h1>
+  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+    <a href="{% url 'library:export_csv' 'watchlist' %}" class="btn btn-sm">⬇ Watchlist CSV</a>
+    <a href="{% url 'library:export_csv' 'watched' %}" class="btn btn-sm">⬇ Watched CSV</a>
+    <a href="{% url 'library:export_csv' 'discs' %}" class="btn btn-sm">⬇ Discs CSV</a>
+  </div>
+</div>
+
+<nav class="tabs">
+  <a href="?tab=watchlist" class="tab-link {% if tab == 'watchlist' %}active{% endif %}">🔖 {% trans "Watchlist" %} ({{ watchlist|length }})</a>
+  <a href="?tab=watched" class="tab-link {% if tab == 'watched' %}active{% endif %}">✅ {% trans "Watched" %} ({{ watched|length }})</a>
+  <a href="?tab=discs" class="tab-link {% if tab == 'discs' %}active{% endif %}">💿 {% trans "Owned Discs" %} ({{ disc_summary.total }})</a>
+  <a href="?tab=collections" class="tab-link {% if tab == 'collections' %}active{% endif %}">🗂 {% trans "Collections" %} ({{ collections|length }})</a>
+  <a href="?tab=stats" class="tab-link {% if tab == 'stats' %}active{% endif %}">📊 {% trans "Statistics" %}</a>
+</nav>
+
+{% if tab == 'watchlist' %}
+  <section class="panel table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% trans "Movie" %}</th><th>{% trans "Year" %}</th><th>{% trans "Notes" %}</th><th>{% trans "Added" %}</th></tr></thead>
+      <tbody>
+        {% for e in watchlist %}
+          <tr>
+            <td><a href="{% url 'catalog:movie_detail' e.movie.tmdb_id %}"><strong>{{ e.movie|localized_title:current_lang }}</strong></a></td>
+            <td>{{ e.movie.year|default:"—" }}</td>
+            <td>{{ e.notes|default:"—" }}</td>
+            <td>{{ e.added_at|date:"Y-m-d" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="card-year">{% trans "Your watchlist is empty. Browse movies to add some." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+{% elif tab == 'watched' %}
+  <div style="margin-bottom:0.8rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="?tab=watched&sort=rating" class="btn btn-sm {% if sort == 'rating' %}btn-primary{% endif %}">{% trans "Sort by My Rating" %}</a>
+    <a href="?tab=watched&sort=watched_on" class="btn btn-sm {% if sort == 'watched_on' %}btn-primary{% endif %}">{% trans "Sort by Watched Date" %}</a>
+    <a href="?tab=watched&sort=favourites" class="btn btn-sm {% if sort == 'favourites' %}btn-primary{% endif %}">❤️ {% trans "Favourites" %}</a>
+  </div>
+  <section class="panel table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% trans "Movie" %}</th><th>{% trans "My Rating" %}</th><th>{% trans "Watched On" %}</th><th>{% trans "Favourite" %}</th><th>{% trans "Notes" %}</th></tr></thead>
+      <tbody>
+        {% for e in watched %}
+          <tr>
+            <td><a href="{% url 'catalog:movie_detail' e.movie.tmdb_id %}"><strong>{{ e.movie|localized_title:current_lang }}</strong></a></td>
+            <td>{% if e.my_rating %}<strong>⭐ {{ e.my_rating }}/10</strong>{% else %}—{% endif %}</td>
+            <td>{{ e.watched_on|default:"—" }}</td>
+            <td>{% if e.is_favourite %}❤️{% else %}—{% endif %}</td>
+            <td>{{ e.notes|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="card-year">{% trans "No watched movies yet." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+{% elif tab == 'discs' %}
+  <div class="grid-4" style="margin-bottom:1rem;">
+    <div class="rating-box"><div class="source">{% trans "Total Discs" %}</div><div class="score">{{ disc_summary.total }}</div></div>
+    <div class="rating-box"><div class="source">4K UHD</div><div class="score">{{ disc_summary.uhd_4k }}</div></div>
+    <div class="rating-box"><div class="source">Dolby Vision</div><div class="score">{{ disc_summary.dolby_vision }}</div></div>
+    <div class="rating-box"><div class="source">Blu-ray / DVD</div><div class="score">{{ disc_summary.bluray }} / {{ disc_summary.dvd }}</div></div>
+  </div>
+  <section class="panel table-wrap">
+    <table class="data-table">
+      <thead><tr><th>{% trans "Movie" %}</th><th>{% trans "Format" %}</th><th>HDR</th><th>{% trans "Edition" %}</th><th>{% trans "Purchased" %}</th><th>{% trans "Price" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for d in owned_discs %}
+          <tr>
+            <td><a href="{% url 'catalog:movie_detail' d.movie.tmdb_id %}"><strong>{{ d.movie|localized_title:current_lang }}</strong></a></td>
+            <td><strong>{{ d.format }}</strong></td>
+            <td>{{ d.hdr }}</td>
+            <td>{{ d.edition }}</td>
+            <td>{{ d.purchased_on|default:"—" }}</td>
+            <td>{% if d.price %}${{ d.price }}{% else %}—{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'library:delete_disc' d.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="card-year">{% trans "No owned discs yet. Add one from any movie page." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+{% elif tab == 'collections' %}
+  <div class="grid-2">
+    <section class="panel">
+      <h3>+ {% trans "Create New Collection" %}</h3>
+      <form method="post" action="{% url 'library:create_collection' %}" class="form-grid">
+        {% csrf_token %}
+        <div class="field">{{ collection_form.name.label_tag }} {{ collection_form.name }}</div>
+        <div class="field">{{ collection_form.description.label_tag }} {{ collection_form.description }}</div>
+        <label class="checkbox-row">{{ collection_form.is_public }} {% trans "Public shareable URL (with Telegram preview)" %}</label>
+        <button type="submit" class="btn btn-primary">{% trans "Create Collection" %}</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h3>{% trans "Your Collections" %}</h3>
+      {% for col in collections %}
+        <div style="border-bottom:1px solid var(--border); padding:0.7rem 0; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <div>
+            <strong>{{ col.name }}</strong>
+            <span class="chip">{{ col.items.count }} {% trans "films" %}</span>
+            {% if col.is_public %}<span class="status-pill status-done">Public</span>{% endif %}
+            {% if col.description %}<div class="card-year">{{ col.description }}</div>{% endif %}
+          </div>
+          <div style="display:flex; gap:0.4rem;">
+            <a href="{% url 'library:edit_collection' col.pk %}" class="btn btn-sm">{% trans "Edit / Reorder" %}</a>
+            {% if col.is_public %}
+              <a href="{% url 'library:public_collection' col.pk %}" class="btn btn-sm">🔗 {% trans "Public Link" %}</a>
+            {% endif %}
+            <a href="{% url 'library:export_csv' 'collection_'|add:col.pk|stringformat:'s' %}" class="btn btn-sm">CSV</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="card-year">{% trans "No collections yet." %}</p>
+      {% endfor %}
+    </section>
+  </div>
+
+{% else %}
+  <div class="grid-2">
+    <section class="panel">
+      <h3>📅 {% trans "Watched Movies per Month" %}</h3>
+      <div style="height:260px;"><canvas id="watchedMonthlyChart"></canvas></div>
+    </section>
+    <section class="panel">
+      <h3>🎭 {% trans "Genres in My Library" %}</h3>
+      <div style="height:260px;"><canvas id="genresPieChart"></canvas></div>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if tab == 'stats' %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof Chart === "undefined") return;
+  const mLabels = {{ monthly_labels_json|safe }};
+  const mCounts = {{ monthly_counts_json|safe }};
+  const gLabels = {{ genre_labels_json|safe }};
+  const gCounts = {{ genre_counts_json|safe }};
+
+  const c1 = document.getElementById("watchedMonthlyChart");
+  if (c1 && mLabels.length) {
+    new Chart(c1, {
+      type: "bar",
+      data: { labels: mLabels, datasets: [{ label: "Watched", data: mCounts, backgroundColor: "#f59e0b" }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: "#93a4bd" } }, x: { ticks: { color: "#93a4bd" } } }, plugins: { legend: { labels: { color: "#e8eef7" } } } }
+    });
+  } else if (c1) {
+    c1.parentElement.innerHTML = '<p class="card-year">Mark movies as watched with dates to see monthly stats.</p>';
+  }
+
+  const c2 = document.getElementById("genresPieChart");
+  if (c2 && gLabels.length) {
+    new Chart(c2, {
+      type: "doughnut",
+      data: {
+        labels: gLabels,
+        datasets: [{ data: gCounts, backgroundColor: ["#f59e0b", "#3b82f6", "#10b981", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "#e8eef7" } } } }
+    });
+  } else if (c2) {
+    c2.parentElement.innerHTML = '<p class="card-year">Add movies to your library to see genre breakdown.</p>';
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

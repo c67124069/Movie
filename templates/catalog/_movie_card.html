@@ -1,0 +1,31 @@
+{% load i18n kino_tags %}
+<article class="movie-card">
+  <a href="{% url 'catalog:movie_detail' movie.tmdb_id %}" class="poster-wrap">
+    {% if movie.poster_url %}
+      <img src="{{ movie.poster_url }}" alt="{{ movie|localized_title:current_lang }}" loading="lazy">
+    {% else %}
+      <div class="poster-placeholder">{{ movie|localized_title:current_lang }}</div>
+    {% endif %}
+    {% for d in movie.disc_releases.all %}
+      {% if d.format == "4K UHD" and forloop.first %}
+        <span class="badge-4k">4K UHD</span>
+      {% endif %}
+    {% endfor %}
+  </a>
+  <div class="card-body">
+    <a href="{% url 'catalog:movie_detail' movie.tmdb_id %}" class="card-title">
+      {{ movie|localized_title:current_lang }}
+    </a>
+    <div class="card-year">
+      {{ movie.year|default:"TBA" }}
+      {% if movie.runtime_display %} • {{ movie.runtime_display }}{% endif %}
+    </div>
+    <div class="rating-strip">
+      {% with imdb=movie.rating_map|dict_get:"imdb" rt=movie.rating_map|dict_get:"rotten_tomatoes_critics" kp=movie.rating_map|dict_get:"kinopoisk" %}
+        {% if imdb %}<span class="r-pill imdb">IMDb {{ imdb.raw_value }}</span>{% endif %}
+        {% if rt %}<span class="r-pill rt">RT {{ rt.raw_value }}</span>{% endif %}
+        {% if kp %}<span class="r-pill kp">KP {{ kp.raw_value }}</span>{% endif %}
+      {% endwith %}
+    </div>
+  </div>
+</article>

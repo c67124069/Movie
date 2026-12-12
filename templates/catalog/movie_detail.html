@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% load i18n kino_tags %}
+
+{% block title %}{{ movie|localized_title:current_lang }} ({{ movie.year|default:"TBA" }}) — Kino{% endblock %}
+
+{% block content %}
+<section class="movie-hero">
+  {% if movie.backdrop_url %}
+    <div class="backdrop-bg" style="background-image:url('{{ movie.backdrop_url }}');"></div>
+  {% endif %}
+  <div class="movie-hero-inner">
+    <div>
+      {% if movie.poster_url %}
+        <img class="movie-hero-poster" src="{{ movie.poster_url }}" alt="{{ movie|localized_title:current_lang }}">
+      {% else %}
+        <div class="poster-placeholder" style="aspect-ratio:2/3; border-radius:12px;">{{ movie.english_title }}</div>
+      {% endif %}
+    </div>
+
+    <div>
+      <h1 style="margin:0 0 0.25rem;">
+        {{ movie|localized_title:current_lang }}
+        {% if movie.year %}<span style="color:var(--muted); font-weight:400;">({{ movie.year }})</span>{% endif %}
+      </h1>
+
+      <div class="card-year" style="margin-bottom:0.5rem;">
+        <strong>EN:</strong> {{ movie.english_title }}
+        {% if movie.russian_title %} • <strong>RU:</strong> {{ movie.russian_title }}{% endif %}
+        {% if movie.original_title and movie.original_title != movie.english_title %}
+          • <strong>Original:</strong> {{ movie.original_title }}
+        {% endif %}
+      </div>
+
+      {% if movie.tagline %}
+        <p style="font-style:italic; color:var(--accent); margin:0.4rem 0 0.8rem;">“{{ movie.tagline }}”</p>
+      {% endif %}
+
+      <div class="meta-chips">
+        {% if certification %}<span class="chip">{{ certification }}</span>{% endif %}
+        {% if movie.runtime_display %}<span class="chip">⏱ {{ movie.runtime_display }}</span>{% endif %}
+        {% if movie.original_language %}<span class="chip">🌐 {{ movie.original_language|upper }}</span>{% endif %}
+        <span class="chip">{{ movie.get_status_display }}</span>
+        {% for genre in movie.genres.all %}
+          <a class="chip" href="{% url 'catalog:browse' %}?genre={{ genre.id }}">{{ genre.name }}</a>
+        {% endfor %}
+      </div>
+
+      <p>{{ movie|localized_overview:current_lang|default:"No overview available." }}</p>
+
+      <div style="margin:0.9rem 0; font-size:0.92rem;">
+        {% if directors %}
+          <div><strong>{% trans "Director" %}:</strong>
+            {% for c in directors %}
+              <a href="{% url 'catalog:person_detail' c.person.tmdb_id %}">{{ c.person.name }}</a>{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if writers %}
+          <div><strong>{% trans "Writers" %}:</strong>
+            {% for c in writers %}
+              <a href="{% url 'catalog:person_detail' c.person.tmdb_id %}">{{ c.person.name }}</a>{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:1rem;">
+        <form method="post" action="{% url 'catalog:movie_refresh' movie.tmdb_id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm">🔄 {% trans "Refresh from providers" %}</button>
+        </form>
+        <a href="{% url 'catalog:compare' %}?m={{ movie.tmdb_id }}" class="btn btn-sm">⚖️ {% trans "Compare" %}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Ratings Panel + IMDb Rating History Chart -->
+<section class="panel">
+  <h2>⭐ {% trans "Ratings Across Sources" %}</h2>
+  <div class="ratings-grid">
+    {% for src_key, src_label, rec in rating_sources %}
+      <div class="rating-box">
+        <div class="source">{{ src_label }}</div>
+        {% if rec %}
+          <div class="score">{{ rec.raw_value }}</div>
+          <div class="sub">{{ rec.value|floatformat:0 }}/100{% if rec.vote_count %} • {{ rec.vote_count }} votes{% endif %}</div>
+        {% else %}
+          <div class="na">{% trans "not available" %}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <div>
+    <h3 style="font-size:0.98rem; margin-bottom:0.5rem;">📈 {% trans "IMDb Rating History" %}</h3>
+    <div style="max-height:210px;">
+      <canvas id="imdbHistoryChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Personal Library Controls -->
+<section class="panel">
+  <h2>📚 {% trans "My Library" %}</h2>
+  {% if user.is_authenticated %}
+    <div class="grid-2">
+      <form method="post" action="{% url 'library:save_entry' movie.tmdb_id %}" class="form-grid">
+        {% csrf_token %}
+        <h3 style="margin:0; font-size:1rem;">{% trans "Watchlist / Watched" %}</h3>
+        <div class="grid-2">
+          <div class="field">{{ lib_form.state.label_tag }} {{ lib_form.state }}</div>
+          <div class="field">{{ lib_form.my_rating.label_tag }} {{ lib_form.my_rating }}</div>
+        </div>
+        <div class="grid-2">
+          <div class="field">{{ lib_form.watched_on.label_tag }} {{ lib_form.watched_on }}</div>
+          <div class="field" style="justify-content:end;">
+            <label class="checkbox-row">{{ lib_form.is_favourite }} {% trans "Favourite" %}</label>
+          </div>
+        </div>
+        <div class="field">{{ lib_form.notes.label_tag }} {{ lib_form.notes }}</div>
+        <div style="display:flex; gap:0.5rem;">
+          <button type="submit" class="btn btn-primary btn-sm">{% trans "Save to Library" %}</button>
+          {% if lib_entry %}
+            <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm">{% trans "Remove" %}</button>
+          {% endif %}
+        </div>
+      </form>
+
+      <div class="form-grid">
+        <form method="post" action="{% url 'library:add_disc' movie.tmdb_id %}" class="form-grid">
+          {% csrf_token %}
+          <h3 style="margin:0; font-size:1rem;">💿 {% trans "Add Owned Disc" %}</h3>
+          <div class="grid-2">
+            <div class="field">{{ disc_form.format.label_tag }} {{ disc_form.format }}</div>
+            <div class="field">{{ disc_form.hdr.label_tag }} {{ disc_form.hdr }}</div>
+          </div>
+          <div class="grid-2">
+            <div class="field">{{ disc_form.edition.label_tag }} {{ disc_form.edition }}</div>
+            <div class="field">{{ disc_form.price.label_tag }} {{ disc_form.price }}</div>
+          </div>
+          <div class="field">{{ disc_form.purchased_on.label_tag }} {{ disc_form.purchased_on }}</div>
+          <button type="submit" class="btn btn-sm">+ {% trans "Add Disc" %}</button>
+        </form>
+
+        {% if user_collections %}
+          <form method="post" action="{% url 'library:add_to_collection' movie.tmdb_id %}" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; border-top:1px solid var(--border); padding-top:0.8rem;">
+            {% csrf_token %}
+            <div class="field" style="flex:1;">
+              <label for="id_col_pick">{% trans "Add to Collection" %}</label>
+              <select id="id_col_pick" name="collection_id">
+                {% for col in user_collections %}
+                  <option value="{{ col.pk }}">{{ col.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-sm">+ {% trans "Add" %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <p><a href="{% url 'library:login' %}?next={{ request.path }}">{% trans "Log in" %}</a> {% trans "to track watchlist, personal rating, owned 4K discs, and custom collections." %}</p>
+  {% endif %}
+</section>
+
+<!-- Release Timeline + Streaming Availability -->
+<div class="grid-2">
+  <section class="panel">
+    <h2>📅 {% trans "Release Timeline" %}</h2>
+    {% if ordered_timeline %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{% trans "Country" %}</th>
+              <th>{% trans "Theatrical" %}</th>
+              <th>{% trans "Digital" %}</th>
+              <th>{% trans "Physical" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for country_code, rels in ordered_timeline %}
+              <tr>
+                <td><strong>{{ country_code }}</strong></td>
+                <td>{% if rels.theatrical %}{{ rels.theatrical.date }}{% else %}—{% endif %}</td>
+                <td>{% if rels.digital %}{{ rels.digital.date }}{% else %}—{% endif %}</td>
+                <td>{% if rels.physical %}{{ rels.physical.date }}{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="card-year">{% trans "not available" %}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>📺 {% trans "Streaming Availability" %} ({{ streaming_country }})</h2>
+    {% if streaming_by_type %}
+      {% for av_type, names in streaming_by_type.items %}
+        <div style="margin-bottom:0.75rem;">
+          <div class="card-year" style="margin-bottom:0.35rem;"><strong>{{ av_type }}</strong></div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+            {% for pname in names %}
+              <span class="chip">{{ pname }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <p class="card-year" style="margin-top:0.8rem;">
+        ℹ️ {% trans "Streaming data provided by" %} <strong>JustWatch</strong> (via TMDB).
+      </p>
+    {% else %}
+      <p class="card-year">{% trans "Not available on legal streaming in" %} {{ streaming_country }} (JustWatch).</p>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Physical Disc Releases Table -->
+<section class="panel">
+  <h2>💿 {% trans "Disc Releases (Blu-ray / 4K UHD)" %}</h2>
+  {% if disc_releases %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{% trans "Format" %}</th>
+            <th>HDR</th>
+            <th>{% trans "Audio" %}</th>
+            <th>{% trans "Edition" %}</th>
+            <th>{% trans "Region" %}</th>
+            <th>{% trans "Release Date" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in disc_releases %}
+            <tr>
+              <td><strong>{{ d.format }}</strong></td>
+              <td>{{ d.hdr }}</td>
+              <td>{{ d.audio_formats|default:"—" }}</td>
+              <td>
+                {% if d.source_url %}
+                  <a href="{{ d.source_url }}" target="_blank" rel="noopener">{{ d.edition_name }}</a>
+                {% else %}
+                  {{ d.edition_name }}
+                {% endif %}
+              </td>
+              <td>{{ d.region }}</td>
+              <td>{{ d.release_date|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="card-year">{% trans "No physical disc release recorded yet." %}</p>
+  {% endif %}
+</section>
+
+<!-- Bonus: YouTube Trailer Embed -->
+{% if movie.trailer_youtube_key %}
+<section class="panel">
+  <h2>▶️ {% trans "Official Trailer" %}</h2>
+  <div class="video-wrap">
+    <iframe
+      src="https://www.youtube.com/embed/{{ movie.trailer_youtube_key }}"
+      title="{{ movie.english_title }} Trailer"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowfullscreen>
+    </iframe>
+  </div>
+</section>
+{% endif %}
+
+<!-- Cast Grid -->
+<section class="panel">
+  <h2>🎭 {% trans "Top Cast" %}</h2>
+  {% if cast_members %}
+    <div class="cast-grid">
+      {% for c in cast_members %}
+        <a href="{% url 'catalog:person_detail' c.person.tmdb_id %}" class="cast-card">
+          {% if c.person.photo_url %}
+            <img src="{{ c.person.photo_url }}" alt="{{ c.person.name }}" loading="lazy">
+          {% else %}
+            <div class="poster-placeholder" style="aspect-ratio:2/3;">{{ c.person.name }}</div>
+          {% endif %}
+          <div class="info">
+            <div class="name">{{ c.person.name }}</div>
+            <div class="role">{{ c.character_name|default:"—" }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="card-year">{% trans "Cast information not available." %}</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const labels = {{ imdb_hist_labels_json|safe }};
+  const values = {{ imdb_hist_values_json|safe }};
+  const canvas = document.getElementById("imdbHistoryChart");
+  if (!canvas || typeof Chart === "undefined") return;
+  if (!labels.length) {
+    canvas.parentElement.innerHTML = '<p class="card-year">No IMDb rating history yet.</p>';
+    return;
+  }
+  new Chart(canvas, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "IMDb (/10)",
+        data: values,
+        borderColor: "#f59e0b",
+        backgroundColor: "rgba(245, 158, 11, 0.15)",
+        fill: true,
+        tension: 0.25,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 10, ticks: { color: "#93a4bd" }, grid: { color: "#263145" } },
+        x: { ticks: { color: "#93a4bd" }, grid: { color: "#263145" } }
+      },
+      plugins: { legend: { labels: { color: "#e8eef7" } } }
+    }
+  });
+});
+</script>
+{% endblock %}
